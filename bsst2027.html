@@ -8,9 +8,6 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BSST 2027">
 <meta name="theme-color" content="#0d6b73">
-<link rel="preconnect" href="https://www.google.com/url?q=https://fonts.googleapis.com&source=gmail&ust=1796243082236000&sa=E">
-<link rel="preconnect" href="https://www.google.com/url?q=https://fonts.gstatic.com&source=gmail&ust=1796243082236000&sa=E" crossorigin>
-<link href="https://www.google.com/url?q=https://fonts.googleapis.com/css2?family%3DDM%2BSerif%2BDisplay%26family%3DFigtree:wght@400;500;600;700%26display%3Dswap&source=gmail&ust=1796243082236000&sa=E" rel="stylesheet">
 <style>
 /* Layout: one phone-width column, sticky header, bottom tab bar, entry forms slide up as a sheet. */
 :root{
@@ -87,7 +84,7 @@ h2.sec{font-family:var(--font-display);font-weight:400;font-size:20px;margin:6px
 .banner{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--soft);border-radius:14px;padding:12px 14px;font-size:14px}
 .btn{border:0;border-radius:12px;padding:11px 16px;font-weight:600;cursor:pointer;background:var(--accent);color:var(--accent-ink);min-height:44px}
 .btn.alt{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
-.https://www.google.com/url?q=http://btn.sm&source=gmail&ust=1796243082236000&sa=E{padding:6px 12px;min-height:34px;font-size:14px;border-radius:10px}
+.sm.btn{padding:6px 12px;min-height:34px;font-size:14px;border-radius:10px}
 .btn.danger{background:transparent;color:var(--bad);border:1.5px solid var(--bad)}
 .btn.block{width:100%}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -185,7 +182,7 @@ function calc(S){
  var pendingAmt=sumBy(pend,function(i){return cashOf(i.amount)});
  var invInBank=sumBy(inBank,function(i){return cashOf(i.amount)});
  var notBankAmt=sumBy(notBank,function(i){return cashOf(i.amount)});
- function money(t){return sumBy(S.money.filter(function(m){return m.type===t}),function(m){return m.amount})}
+ function money(t){return sumBy(S['money'].filter(function(m){return m.type===t}),function(m){return m.amount})}
  var draws=money('draw'), cardPaid=money('card'), getPaid=money('get'), deposits=money('deposit');
  function expVia(v){return sumBy(S.expenses.filter(function(e){return e.via===v}),function(e){return e.amount})}
  var expTotal=sumBy(S.expenses,function(e){return e.amount});
@@ -202,7 +199,7 @@ function calc(S){
  var n=({semiannual:2,quarterly:4,annual:1})[st.getPeriod]||2, len=12/n, periods=[];
  for(var p=0;p<n;p++){
  var a=p*len+1, b=(p+1)*len;
- var c=sumBy(paid.filter(function(i){var d=ym(i.paidDate||i.date);return d&&d.y===+st.year&&d.m>=a&&d.m<=b}),function(i){return getOf(i.amount)});
+ var c=sumBy(paid.filter(function(i){var d=ym(i.paidDate||i['date']);return d&&d.y===+st.year&&d.m>=a&&d.m<=b}),function(i){return getOf(i.amount)});
  periods.push({label:MON[a-1]+(len>1?'–'+MON[b-1]:'')+' '+st.year,collected:c});
  }
  return {received:received,getCollected:getCollected,getPaid:getPaid,getOwe:r2(getCollected-getPaid),pendingAmt:pendingAmt,pendingCount:pend.length,
@@ -226,11 +223,11 @@ function fresh(){return {v:1,rev:0,settings:{year:2027,getRate:4.5,getIncluded:t
 function normalize(x){
  var f=fresh(); x=x&&typeof x==='object'?x:{};
  var o={v:1,rev:+x.rev||0,settings:Object.assign({},f.settings,x.settings||{}),seq:Object.assign({},f.seq,x.seq||{}),check:Object.assign({},f.check,x.check||{})};
- ['invoices','expenses','trips','money'].forEach(function(k){o[k]=Array.isArray(x[k])?x[k].filter(function(i){return i&&https://www.google.com/url?q=http://i.id&source=gmail&ust=1796243082237000&sa=E}):[]});
+ ['invoices','expenses','trips','money'].forEach(function(k){o[k]=Array.isArray(x[k])?x[k].filter(function(i){return i&&i['id']}):[]});
  o.invoices.forEach(function(i){i.amount=+i.amount||0;i.miles=+i.miles||0});
  o.expenses.forEach(function(e){e.amount=+e.amount||0});
  o.trips.forEach(function(t){t.miles=+t.miles||0});
- o.money.forEach(function(m){m.amount=+m.amount||0});
+ o['money'].forEach(function(m){m.amount=+m.amount||0});
  return o;
 }
 /* Everything lives in this browser, on this phone. KEY must never change, or the tracker would open empty. */
@@ -240,7 +237,7 @@ try{localStorage.setItem('bsst-test','1');localStorage.removeItem('bsst-test')}c
 function readStore(k){try{var r=localStorage.getItem(k);return r?normalize(JSON.parse(r)):null}catch(e){return null}}
 var S=readStore(KEY)||readStore(KEY_BAK)||fresh();
 var ui={tab:'home',filter:'all'};
-try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+try{if(navigator['storage']&&navigator['storage'].persist)navigator['storage'].persist()}catch(e){}
 
 /* ---------- helpers ---------- */
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]})}
@@ -249,10 +246,10 @@ function todayStr(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()
 var USD=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 function fmt(n){return USD.format(r2(n||0))}
 function fmtDate(s){var d=ym(s);if(!d)return '';var day=+String(s).slice(8,10);return MON[d.m-1]+' '+day+(d.y!==+S.settings.year?', '+d.y:'')}
-function uid(){return Math.random().toString(36).slice(2,9)+Date.now().toString(36)}
+function uid(){return Math.random().toString(36).slice(2,9)+Date['now']().toString(36)}
 function $(id){return document.getElementById(id)}
 function num(v){var n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)?n:NaN}
-function byDateDesc(a,b){return (b.date||'').localeCompare(a.date||'')||(b.num||'').localeCompare(a.num||'')}
+function byDateDesc(a,b){return (b['date']||'').localeCompare(a['date']||'')||(b.num||'').localeCompare(a.num||'')}
 
 /* ---------- saving ---------- */
 function persistLocal(){
@@ -280,7 +277,7 @@ var ICON={
  mon:'<circle cx="12" cy="12" r="9"/><path d="M14.8 9.2c-.5-1-1.5-1.5-2.8-1.5-1.6 0-2.8.8-2.8 2.1 0 3 5.8 1.3 5.8 4.3 0 1.3-1.200 2.100-3 2.100-1.400 0-2.500-.600-3-1.700M12 6v1.700M12 16.300V18"/>'
 };
 var TABS=[['home','Home','home'],['inv','Invoices','inv'],['exp','Expenses','exp'],['mi','Miles','mi'],['mon','Money','mon']];
-function renderTabs(){$('tabs').innerHTML=TABS.map(function(t){return '<button class="tab" data-act="tab" data-id="'+t[0]+'"'+(ui.tab===t[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24">'+ICON[t[2]]+'</svg>'+t[1]+'</button>'}).join('')}
+function renderTabs(){$('tabs').innerHTML=TABS['map'](function(t){return '<button class="tab" data-act="tab" data-id="'+t[0]+'"'+(ui['tab']===t[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24">'+ICON[t[2]]+'</svg>'+t[1]+'</button>'}).join('')}
 
 function checkMsg(c){
  var raw=S.check.amount;if(raw===''||raw==null)return '';
@@ -296,8 +293,8 @@ function checkMsg(c){
 
 function viewHome(){
  var c=calc(S), st=S.settings, h='';
- var empty=!S.invoices.length&&!S.expenses.length&&!S.trips.length&&!S.money.length;
- var lb=st.lastExport?new Date(st.lastExport+'T12:00:00'):null, age=lb?Math.floor((Date.now()-lb.getTime())/86400000):null;
+ var empty=!S.invoices.length&&!S.expenses.length&&!S.trips.length&&!S['money'].length;
+ var lb=st.lastExport?new Date(st.lastExport+'T12:00:00'):null, age=lb?Math.floor((Date['now']()-lb.getTime())/86400000):null;
  if(!empty&&(age===null||age>=14))
  h+='<div class="banner"><span>'+(age===null?'No backup saved yet.':'Last backup was '+age+' days ago.')+' Save one so a phone problem cannot erase your records.</span><button class="btn sm" data-act="export-json">Back up</button></div>';
  h+='<section class="hero"><div class="eyebrow">Should be in the bank</div><div class="big">'+fmt(c.shouldBe)+'</div>'
@@ -333,7 +330,7 @@ function viewHome(){
  +'<div><div class="k">Collected</div><div class="v">'+fmt(c.getCollected)+'</div></div>'
  +'<div><div class="k">Paid out</div><div class="v">'+fmt(c.getPaid)+'</div></div>'
  +'<div><div class="k">Still owe</div><div class="v owe">'+fmt(c.getOwe)+'</div></div></div>'
- +'<table class="ptable">'+c.periods.map(function(p){return '<tr><td>'+esc(p.label)+'</td><td>'+fmt(p.collected)+' collected</td></tr>'}).join('')+'</table>'
+ +'<table class="ptable">'+c.periods['map'](function(p){return '<tr><td>'+esc(p.label)+'</td><td>'+fmt(p.collected)+' collected</td></tr>'}).join('')+'</table>'
  +'<p class="note">Log each payment to the state under Money. Check the rate and filing schedule in Settings.</p></section>';
  return h;
 }
@@ -350,14 +347,14 @@ function viewInv(){
  if(f==='bank')list=list.filter(function(i){return i.status==='paid'&&i.inBank});
  var h='<div class="bar"><h2 class="sec" style="margin:0">Invoices</h2><button class="btn sm" data-act="add-inv">New invoice</button></div>'
  +'<div class="chips" role="group" aria-label="Filter invoices">'
- +[['all','All'],['pending','Pending'],['notbank','Not in bank'],['bank','In bank']].map(function(x){return '<button class="fchip" data-act="filter" data-id="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+' '+counts[x[0]]+'</button>'}).join('')+'</div>';
+ +[['all','All'],['pending','Pending'],['notbank','Not in bank'],['bank','In bank']]['map'](function(x){return '<button class="fchip" data-act="filter" data-id="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+' '+counts[x[0]]+'</button>'}).join('')+'</div>';
  if(!list.length)return h+'<div class="empty">'+(S.invoices.length?'Nothing in this filter.':'No invoices yet. Tap New invoice to add your first job.')+'</div>';
- h+='<div class="list">'+list.map(function(i){
+ h+='<div class="list">'+list['map'](function(i){
  var act='';
- if(i.status!=='paid')act='<button class="btn sm" data-act="markpaid" data-id="'+https://www.google.com/url?q=http://i.id&source=gmail&ust=1796243082237000&sa=E+'">Mark paid</button>';
- else if(!i.inBank)act='<button class="btn sm alt" data-act="tickbank" data-id="'+https://www.google.com/url?q=http://i.id&source=gmail&ust=1796243082237000&sa=E+'">It is in the bank</button>';
- return '<article class="item" data-act="edit-inv" data-id="'+https://www.google.com/url?q=http://i.id&source=gmail&ust=1796243082237000&sa=E+'"><div class="item-top"><div><div class="num">'+esc(i.num)+'</div><div class="who">'+esc(i.client)+'</div>'+(i.desc?'<div class="desc">'+esc(i.desc)+'</div>':'')+'</div><div class="amt">'+fmt(c.cashOf(i.amount))+'</div></div>'
- +'<div class="item-bot">'+pillInv(i)+act+'<span class="date">'+esc(fmtDate(i.status==='paid'&&i.paidDate?i.paidDate:i.date))+'</span></div></article>';
+ if(i.status!=='paid')act='<button class="btn sm" data-act="markpaid" data-id="'+i['id']+'">Mark paid</button>';
+ else if(!i.inBank)act='<button class="btn sm alt" data-act="tickbank" data-id="'+i['id']+'">It is in the bank</button>';
+ return '<article class="item" data-act="edit-inv" data-id="'+i['id']+'"><div class="item-top"><div><div class="num">'+esc(i.num)+'</div><div class="who">'+esc(i.client)+'</div>'+(i.desc?'<div class="desc">'+esc(i.desc)+'</div>':'')+'</div><div class="amt">'+fmt(c.cashOf(i.amount))+'</div></div>'
+ +'<div class="item-bot">'+pillInv(i)+act+'<span class="date">'+esc(fmtDate(i.status==='paid'&&i.paidDate?i.paidDate:i['date']))+'</span></div></article>';
  }).join('')+'</div>';
  return h;
 }
@@ -367,40 +364,40 @@ function viewExp(){
  var c=calc(S), list=S.expenses.slice().sort(byDateDesc), h='';
  h+='<div class="bar"><h2 class="sec" style="margin:0">Expenses</h2><button class="btn sm" data-act="add-exp">Log expense</button></div>';
  h+='<div class="tiles"><div class="tile"><div class="k">Total</div><div class="v">'+fmt(c.expTotal)+'</div><div class="n">'+S.expenses.length+' logged</div></div><div class="tile"><div class="k">From the bank</div><div class="v">'+fmt(c.expBank)+'</div><div class="n">counts in Should Be In Bank</div></div></div>';
- var cats={};S.expenses.forEach(function(e){cats[https://www.google.com/url?q=http://e.cat&source=gmail&ust=1796243082237000&sa=E]=r2((cats[https://www.google.com/url?q=http://e.cat&source=gmail&ust=1796243082237000&sa=E]||0)+e.amount)});
+ var cats={};S.expenses.forEach(function(e){cats[e['cat']]=r2((cats[e['cat']]||0)+e.amount)});
  var keys=Object.keys(cats).sort(function(a,b){return cats[b]-cats[a]});
- if(keys.length)h+='<div class="card">'+keys.map(function(k){return '<div class="rowsum"><span>'+esc(k)+'</span><b>'+fmt(cats[k])+'</b></div>'}).join('')+'</div>';
+ if(keys.length)h+='<div class="card">'+keys['map'](function(k){return '<div class="rowsum"><span>'+esc(k)+'</span><b>'+fmt(cats[k])+'</b></div>'}).join('')+'</div>';
  if(!list.length)return h+'<div class="empty">No expenses yet. Receipts stay on paper. Just log the amount here.</div>';
- h+='<div class="list">'+list.map(function(e){
- return '<article class="item" data-act="edit-exp" data-id="'+https://www.google.com/url?q=http://e.id&source=gmail&ust=1796243082237000&sa=E+'"><div class="item-top"><div><div class="num">'+esc(e.num)+' · '+esc(https://www.google.com/url?q=http://e.cat&source=gmail&ust=1796243082237000&sa=E)+'</div><div class="who">'+esc(e.what)+'</div>'+(e.note?'<div class="desc">'+esc(e.note)+'</div>':'')+'</div><div class="amt">'+fmt(e.amount)+'</div></div>'
- +'<div class="item-bot"><span class="pill">'+esc(VIA_NAME[e.via]||'')+'</span><span class="date">'+esc(fmtDate(e.date))+'</span></div></article>';
+ h+='<div class="list">'+list['map'](function(e){
+ return '<article class="item" data-act="edit-exp" data-id="'+e['id']+'"><div class="item-top"><div><div class="num">'+esc(e.num)+' · '+esc(e['cat'])+'</div><div class="who">'+esc(e.what)+'</div>'+(e.note?'<div class="desc">'+esc(e.note)+'</div>':'')+'</div><div class="amt">'+fmt(e.amount)+'</div></div>'
+ +'<div class="item-bot"><span class="pill">'+esc(VIA_NAME[e.via]||'')+'</span><span class="date">'+esc(fmtDate(e['date']))+'</span></div></article>';
  }).join('')+'</div>';
  return h;
 }
 
 function viewMi(){
  var c=calc(S), st=S.settings, rows=[];
- S.invoices.forEach(function(i){if(+i.miles>0)rows.push({kind:'inv',id:https://www.google.com/url?q=http://i.id&source=gmail&ust=1796243082237000&sa=E,date:i.date,text:i.client+(i.desc?' · '+i.desc:''),miles:+i.miles,src:i.num})});
- S.trips.forEach(function(t){rows.push({kind:'trip',id:https://www.google.com/url?q=http://t.id&source=gmail&ust=1796243082237000&sa=E,date:t.date,text:t.note,miles:+t.miles,src:'Added here'})});
- rows.sort(function(a,b){return (b.date||'').localeCompare(a.date||'')});
+ S.invoices.forEach(function(i){if(+i.miles>0)rows.push({kind:'inv',id:i['id'],date:i['date'],text:i.client+(i.desc?' · '+i.desc:''),miles:+i.miles,src:i.num})});
+ S.trips.forEach(function(t){rows.push({kind:'trip',id:t['id'],date:t['date'],text:t.note,miles:+t.miles,src:'Added here'})});
+ rows.sort(function(a,b){return (b['date']||'').localeCompare(a['date']||'')});
  var h='<div class="bar"><h2 class="sec" style="margin:0">Miles</h2><button class="btn sm" data-act="add-trip">Add a trip</button></div>'
  +'<div class="tiles"><div class="tile"><div class="k">Total miles</div><div class="v">'+c.miles.toLocaleString('en-US',{maximumFractionDigits:1})+'</div><div class="n">invoices + trips</div></div><div class="tile good"><div class="k">Deduction</div><div class="v">'+fmt(c.mileDed)+'</div><div class="n">at '+fmt(st.irsRate)+'/mile</div></div></div>'
  +'<p class="note" style="margin:0">Miles you enter on an invoice show up here by themselves. Use Add a trip for supply runs and anything else.</p>';
  if(!rows.length)return h+'<div class="empty">No miles yet.</div>';
- h+='<div class="list">'+rows.map(function(r){
- return '<article class="item" data-act="'+(r.kind==='inv'?'edit-inv':'edit-trip')+'" data-id="'+https://www.google.com/url?q=http://r.id&source=gmail&ust=1796243082237000&sa=E+'"><div class="item-top"><div><div class="num">'+esc(r.src)+'</div><div class="who">'+esc(r.text)+'</div></div><div class="amt">'+r.miles.toLocaleString('en-US',{maximumFractionDigits:1})+' mi</div></div><div class="item-bot"><span class="pill">'+fmt(r2(r.miles*(+st.irsRate||0)))+'</span><span class="date">'+esc(fmtDate(r.date))+'</span></div></article>';
+ h+='<div class="list">'+rows['map'](function(r){
+ return '<article class="item" data-act="'+(r.kind==='inv'?'edit-inv':'edit-trip')+'" data-id="'+r['id']+'"><div class="item-top"><div><div class="num">'+esc(r.src)+'</div><div class="who">'+esc(r.text)+'</div></div><div class="amt">'+r.miles.toLocaleString('en-US',{maximumFractionDigits:1})+' mi</div></div><div class="item-bot"><span class="pill">'+fmt(r2(r.miles*(+st.irsRate||0)))+'</span><span class="date">'+esc(fmtDate(r['date']))+'</span></div></article>';
  }).join('')+'</div>';
  return h;
 }
 
 function viewMon(){
- var c=calc(S), list=S.money.slice().sort(byDateDesc);
+ var c=calc(S), list=S['money'].slice().sort(byDateDesc);
  var h='<div class="bar"><h2 class="sec" style="margin:0">Money in and out</h2><button class="btn sm" data-act="add-money">Log money</button></div>'
  +'<div class="card"><div class="rowsum"><span>Owner draws</span><b>'+fmt(c.draws)+'</b></div><div class="rowsum"><span>Credit card payments</span><b>'+fmt(c.cardPaid)+'</b></div><div class="rowsum"><span>GET paid to the state</span><b>'+fmt(c.getPaid)+'</b></div><div class="rowsum"><span>Money you put in</span><b>'+fmt(c.deposits)+'</b></div><div class="rowsum"><span>Still to pay on the card</span><b>'+fmt(c.cardOwed)+'</b></div><div class="rowsum"><span>Cash and Venmo on hand</span><b>'+fmt(c.onHand)+'</b></div></div>'
  +'<p class="note" style="margin:0">Owner draws are not business expenses. They only change how much should be in the bank.</p>';
  if(!list.length)return h+'<div class="empty">Nothing logged yet.</div>';
- h+='<div class="list">'+list.map(function(m){
- return '<article class="item" data-act="edit-money" data-id="'+https://www.google.com/url?q=http://m.id&source=gmail&ust=1796243082237000&sa=E+'"><div class="item-top"><div><div class="num">'+esc(MONEY_LABEL[m.type]||'')+'</div>'+(m.note?'<div class="who">'+esc(m.note)+'</div>':'')+'</div><div class="amt">'+(m.type==='deposit'?'+ ':'− ')+fmt(m.amount)+'</div></div><div class="item-bot"><span class="date">'+esc(fmtDate(m.date))+'</span></div></article>';
+ h+='<div class="list">'+list['map'](function(m){
+ return '<article class="item" data-act="edit-money" data-id="'+m['id']+'"><div class="item-top"><div><div class="num">'+esc(MONEY_LABEL[m.type]||'')+'</div>'+(m.note?'<div class="who">'+esc(m.note)+'</div>':'')+'</div><div class="amt">'+(m.type==='deposit'?'+ ':'− ')+fmt(m.amount)+'</div></div><div class="item-bot"><span class="date">'+esc(fmtDate(m['date']))+'</span></div></article>';
  }).join('')+'</div>';
  return h;
 }
@@ -408,7 +405,7 @@ function viewMon(){
 function render(){
  $('yr').textContent=S.settings.year;
  renderTabs();
- var v={home:viewHome,inv:viewInv,exp:viewExp,mi:viewMi,mon:viewMon}[ui.tab]||viewHome;
+ var v={home:viewHome,inv:viewInv,exp:viewExp,mi:viewMi,mon:viewMon}[ui['tab']]||viewHome;
  var y=window.scrollY;
  var warn=!storageOk?'<div class="card alert"><div><b>This browser is not saving</b><span>Entries will be lost when you close the page. Open the tracker from its home-screen icon and not from a private tab.</span></div></div>':'';
  $('view').innerHTML=warn+v();
@@ -432,19 +429,19 @@ function closeSheet(){$('sheet').hidden=true;$('sheet-body').innerHTML='';sheetS
 function ferr(m){$('ferr').textContent=m||''}
 function fld(label,id,val,attrs,type){return '<label class="fld" for="'+id+'"><span>'+label+'</span><input id="'+id+'" name="'+id+'" type="'+(type||'text')+'" value="'+esc(val)+'" '+(attrs||'')+'></label>'}
 function money(label,id,val){return fld(label,id,val,'inputmode="decimal" step="0.01" min="0" placeholder="0.00"','number')}
-function sel(label,id,opts,val){return '<label class="fld" for="'+id+'"><span>'+label+'</span><select id="'+id+'" name="'+id+'">'+opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===val?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select></label>'}
+function sel(label,id,opts,val){return '<label class="fld" for="'+id+'"><span>'+label+'</span><select id="'+id+'" name="'+id+'">'+opts['map'](function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===val?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select></label>'}
 function cb(label,id,on){return '<label class="fld cb" for="'+id+'"><input id="'+id+'" type="checkbox"'+(on?' checked':'')+'><span>'+label+'</span></label>'}
 function val(id){var e=$(id);return e?e.value.trim():''}
 
 function openInvoice(id,presetPaid){
- var inv=id?S.invoices.find(function(i){return https://www.google.com/url?q=http://i.id&source=gmail&ust=1796243082238000&sa=E===id}):null;
+ var inv=id?S.invoices.find(function(i){return i['id']===id}):null;
  var d=inv?Object.assign({},inv):{date:todayStr(),client:'',desc:'',amount:'',miles:'',status:'pending',paidDate:'',via:'bank',inBank:false};
  if(presetPaid&&d.status!=='paid'){d.status='paid';d.paidDate=todayStr()}
  if(d.status==='paid'&&!d.paidDate)d.paidDate=todayStr();
  var inc=S.settings.getIncluded;
  var html=fld('Client','i_client',d.client,'autocomplete="off"')
  +fld('What was the job','i_desc',d.desc,'autocomplete="off"')
- +'<div class="row2">'+fld('Date','i_date',d.date,'','date')+money(inc?'Total charged (GET included)':'Price (GET added on top)','i_amount',d.amount||'')+'</div>'
+ +'<div class="row2">'+fld('Date','i_date',d['date'],'','date')+money(inc?'Total charged (GET included)':'Price (GET added on top)','i_amount',d.amount||'')+'</div>'
  +'<p class="hint" id="getnote"></p>'
  +fld('Miles to the client and back','i_miles',d.miles||'','inputmode="decimal" step="0.1" min="0" placeholder="0"','number')
  +sel('Status','i_status',[['pending','Pending, not paid yet'],['paid','Paid']],d.status)
@@ -456,24 +453,24 @@ function openInvoice(id,presetPaid){
  if(!client)return ferr('Add the client name.');
  if(isNaN(amt)||amt<=0)return ferr('Add the amount.');
  var o=inv||{id:uid(),num:'INV-'+pad(S.seq.inv++,3)};
- o.client=client;o.desc=val('i_desc');o.date=val('i_date')||todayStr();o.amount=r2(amt);o.miles=isNaN(num(val('i_miles')))?0:Math.max(0,num(val('i_miles')));
+ o.client=client;o.desc=val('i_desc');o['date']=val('i_date')||todayStr();o.amount=r2(amt);o.miles=isNaN(num(val('i_miles')))?0:Math.max(0,num(val('i_miles')));
  o.status=val('i_status');
  if(o.status==='paid'){o.paidDate=val('i_paidDate')||todayStr();o.via=val('i_via');o.inBank=$('i_inBank').checked}
  else{o.paidDate='';o.via='';o.inBank=false}
  if(!inv)S.invoices.push(o);
  save();closeSheet();render();
- },inv?function(){S.invoices=S.invoices.filter(function(i){return https://www.google.com/url?q=http://i.id&source=gmail&ust=1796243082238000&sa=E!==https://www.google.com/url?q=http://inv.id&source=gmail&ust=1796243082238000&sa=E});save();closeSheet();render()}:null);
+ },inv?function(){S.invoices=S.invoices.filter(function(i){return i['id']!==inv['id']});save();closeSheet();render()}:null);
  function note(){var a=num(val('i_amount')),n=$('getnote');if(isNaN(a)||a<=0){n.textContent='';return}var c=calc(S);n.textContent='GET on this invoice: '+fmt(c.getOf(a))+(S.settings.getIncluded?' (already inside the total)':' (you add it to the price)')+'. You receive '+fmt(c.cashOf(a))+'.'}
  $('i_amount').addEventListener('input',note);note();
  $('i_status').addEventListener('change',function(){$('paidbox').classList.toggle('hidden',val('i_status')!=='paid')});
 }
 
 function openExpense(id){
- var e=id?S.expenses.find(function(x){return https://www.google.com/url?q=http://x.id&source=gmail&ust=1796243082238000&sa=E===id}):null;
+ var e=id?S.expenses.find(function(x){return x['id']===id}):null;
  var d=e||{date:todayStr(),what:'',cat:CATS[0],amount:'',via:'bank',note:''};
  var html=fld('What was it for','e_what',d.what,'autocomplete="off"')
- +'<div class="row2">'+fld('Date','e_date',d.date,'','date')+money('Amount','e_amount',d.amount||'')+'</div>'
- +sel('Category','e_cat',CATS.map(function(c){return [c,c]}),https://www.google.com/url?q=http://d.cat&source=gmail&ust=1796243082238000&sa=E)
+ +'<div class="row2">'+fld('Date','e_date',d['date'],'','date')+money('Amount','e_amount',d.amount||'')+'</div>'
+ +sel('Category','e_cat',CATS['map'](function(c){return [c,c]}),d['cat'])
  +sel('Paid with','e_via',VIA_EXP,d.via)
  +'<p class="hint">Credit card purchases only come out of the bank when you log the card payment under Money.</p>'
  +fld('Note (optional)','e_note',d.note,'autocomplete="off"');
@@ -482,40 +479,40 @@ function openExpense(id){
  if(!w)return ferr('Say what it was for.');
  if(isNaN(a)||a<=0)return ferr('Add the amount.');
  var o=e||{id:uid(),num:'EXP-'+pad(S.seq.exp++,3)};
- o.what=w;o.date=val('e_date')||todayStr();o.amount=r2(a);https://www.google.com/url?q=http://o.cat&source=gmail&ust=1796243082238000&sa=E=val('e_cat');o.via=val('e_via');o.note=val('e_note');
+ o.what=w;o['date']=val('e_date')||todayStr();o.amount=r2(a);o['cat']=val('e_cat');o.via=val('e_via');o.note=val('e_note');
  if(!e)S.expenses.push(o);
  save();closeSheet();render();
- },e?function(){S.expenses=S.expenses.filter(function(x){return https://www.google.com/url?q=http://x.id&source=gmail&ust=1796243082238000&sa=E!==https://www.google.com/url?q=http://e.id&source=gmail&ust=1796243082238000&sa=E});save();closeSheet();render()}:null);
+ },e?function(){S.expenses=S.expenses.filter(function(x){return x['id']!==e['id']});save();closeSheet();render()}:null);
 }
 
 function openTrip(id){
- var t=id?S.trips.find(function(x){return https://www.google.com/url?q=http://x.id&source=gmail&ust=1796243082238000&sa=E===id}):null;
+ var t=id?S.trips.find(function(x){return x['id']===id}):null;
  var d=t||{date:todayStr(),note:'',miles:''};
  var html=fld('Where and why','t_note',d.note,'autocomplete="off" placeholder="Fabric store run"')
- +'<div class="row2">'+fld('Date','t_date',d.date,'','date')+fld('Miles','t_miles',d.miles||'','inputmode="decimal" step="0.1" min="0" placeholder="0"','number')+'</div>';
+ +'<div class="row2">'+fld('Date','t_date',d['date'],'','date')+fld('Miles','t_miles',d.miles||'','inputmode="decimal" step="0.1" min="0" placeholder="0"','number')+'</div>';
  openSheet(t?'Edit trip':'Add a trip',html,function(){
  var n=val('t_note'),m=num(val('t_miles'));
  if(!n)return ferr('Say where you went.');
  if(isNaN(m)||m<=0)return ferr('Add the miles.');
- var o=t||{id:uid()};o.note=n;o.date=val('t_date')||todayStr();o.miles=m;
+ var o=t||{id:uid()};o.note=n;o['date']=val('t_date')||todayStr();o.miles=m;
  if(!t)S.trips.push(o);
  save();closeSheet();render();
- },t?function(){S.trips=S.trips.filter(function(x){return https://www.google.com/url?q=http://x.id&source=gmail&ust=1796243082238000&sa=E!==https://www.google.com/url?q=http://t.id&source=gmail&ust=1796243082238000&sa=E});save();closeSheet();render()}:null);
+ },t?function(){S.trips=S.trips.filter(function(x){return x['id']!==t['id']});save();closeSheet();render()}:null);
 }
 
 function openMoney(id){
- var m=id?S.money.find(function(x){return https://www.google.com/url?q=http://x.id&source=gmail&ust=1796243082238000&sa=E===id}):null;
+ var m=id?S['money'].find(function(x){return x['id']===id}):null;
  var d=m||{type:'draw',date:todayStr(),amount:'',note:''};
  var html=sel('What happened','m_type',MONEY_TYPES,d.type)
- +'<div class="row2">'+fld('Date','m_date',d.date,'','date')+money('Amount','m_amount',d.amount||'')+'</div>'
+ +'<div class="row2">'+fld('Date','m_date',d['date'],'','date')+money('Amount','m_amount',d.amount||'')+'</div>'
  +fld('Note (optional)','m_note',d.note,'autocomplete="off"');
  openSheet(m?'Edit entry':'Log money',html,function(){
  var a=num(val('m_amount'));
  if(isNaN(a)||a<=0)return ferr('Add the amount.');
- var o=m||{id:uid()};o.type=val('m_type');o.date=val('m_date')||todayStr();o.amount=r2(a);o.note=val('m_note');
- if(!m)S.money.push(o);
+ var o=m||{id:uid()};o.type=val('m_type');o['date']=val('m_date')||todayStr();o.amount=r2(a);o.note=val('m_note');
+ if(!m)S['money'].push(o);
  save();closeSheet();render();
- },m?function(){S.money=S.money.filter(function(x){return https://www.google.com/url?q=http://x.id&source=gmail&ust=1796243082238000&sa=E!==https://www.google.com/url?q=http://m.id&source=gmail&ust=1796243082238000&sa=E});save();closeSheet();render()}:null);
+ },m?function(){S['money']=S['money'].filter(function(x){return x['id']!==m['id']});save();closeSheet();render()}:null);
 }
 
 /* ---------- settings, export, import ---------- */
@@ -525,20 +522,20 @@ function csvCell(v,isNum){
  return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
 }
 function toCSV(head,rows,numCols){
- return [head.map(function(h){return csvCell(h)}).join(',')].concat(rows.map(function(r){return r.map(function(v,i){return csvCell(v,numCols.indexOf(i)>-1)}).join(',')})).join('\n');
+ return [head['map'](function(h){return csvCell(h)}).join(',')].concat(rows['map'](function(r){return r['map'](function(v,i){return csvCell(v,numCols.indexOf(i)>-1)}).join(',')})).join('\n');
 }
 function csvFor(kind){
  var c=calc(S);
  if(kind==='inv')return toCSV(['Number','Date','Client','Job','Amount received','GET portion','Miles','Status','Date paid','Paid how','In bank'],
- S.invoices.slice().sort(function(a,b){return a.num.localeCompare(b.num)}).map(function(i){return [i.num,i.date,i.client,i.desc,c.cashOf(i.amount).toFixed(2),c.getOf(i.amount).toFixed(2),i.miles||0,i.status,i.paidDate||'',i.via||'',i.status==='paid'?(i.inBank?'yes':'no'):'']}),[4,5,6]);
+ S.invoices.slice().sort(function(a,b){return a.num.localeCompare(b.num)})['map'](function(i){return [i.num,i['date'],i.client,i.desc,c.cashOf(i.amount).toFixed(2),c.getOf(i.amount).toFixed(2),i.miles||0,i.status,i.paidDate||'',i.via||'',i.status==='paid'?(i.inBank?'yes':'no'):'']}),[4,5,6]);
  if(kind==='exp')return toCSV(['Number','Date','What','Category','Amount','Paid with','Note'],
- S.expenses.slice().sort(function(a,b){return a.num.localeCompare(b.num)}).map(function(e){return [e.num,e.date,e.what,https://www.google.com/url?q=http://e.cat&source=gmail&ust=1796243082238000&sa=E,e.amount.toFixed(2),e.via,e.note]}),[4]);
+ S.expenses.slice().sort(function(a,b){return a.num.localeCompare(b.num)})['map'](function(e){return [e.num,e['date'],e.what,e['cat'],e.amount.toFixed(2),e.via,e.note]}),[4]);
  if(kind==='mi'){
- var rows=[];S.invoices.forEach(function(i){if(+i.miles>0)rows.push([i.date,i.client,i.miles,i.num])});S.trips.forEach(function(t){rows.push([t.date,t.note,t.miles,'trip'])});
+ var rows=[];S.invoices.forEach(function(i){if(+i.miles>0)rows.push([i['date'],i.client,i.miles,i.num])});S.trips.forEach(function(t){rows.push([t['date'],t.note,t.miles,'trip'])});
  rows.sort(function(a,b){return a[0].localeCompare(b[0])});
- return toCSV(['Date','Where and why','Miles','Source','Deduction'],rows.map(function(r){return r.concat([r2(r[2]*(+S.settings.irsRate||0)).toFixed(2)])}),[2,4]);
+ return toCSV(['Date','Where and why','Miles','Source','Deduction'],rows['map'](function(r){return r.concat([r2(r[2]*(+S.settings.irsRate||0)).toFixed(2)])}),[2,4]);
  }
- return toCSV(['Date','Type','Amount','Note'],S.money.slice().sort(function(a,b){return a.date.localeCompare(b.date)}).map(function(m){return [m.date,MONEY_LABEL[m.type],m.amount.toFixed(2),m.note]}),[2]);
+ return toCSV(['Date','Type','Amount','Note'],S['money'].slice().sort(function(a,b){return a['date'].localeCompare(b['date'])})['map'](function(m){return [m['date'],MONEY_LABEL[m.type],m.amount.toFixed(2),m.note]}),[2]);
 }
 function backupText(){return JSON.stringify({app:'bsst-tracker',exportedAt:new Date().toISOString(),state:S},null,1)}
 function showText(filename,text){
@@ -551,7 +548,7 @@ function download(filename,text,isBackup){
  function fallback(){
  try{
  var url=URL.createObjectURL(new Blob([text],{type:mime}));
- var a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();
+ var a=document.createElement('a');a.href=url;a['download']=filename;document.body.appendChild(a);a['click']();
  setTimeout(function(){URL.revokeObjectURL(url);a.remove()},4000);
  done();
  }catch(e){showText(filename,text)}
@@ -559,7 +556,7 @@ function download(filename,text,isBackup){
  try{
  var file=new File([text],filename,{type:mime});
  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
- navigator.share({files:[file],title:filename}).then(done,function(e){if(e&&https://www.google.com/url?q=http://e.name&source=gmail&ust=1796243082238000&sa=E==='AbortError')return;fallback()});
+ navigator.share({files:[file],title:filename}).then(done,function(e){if(e&&e['name']==='AbortError')return;fallback()});
  return;
  }
  }catch(e){}
@@ -590,14 +587,14 @@ function openSettings(){
  +'<input type="file" id="importfile" accept=".json,application/json" class="hidden">';
  $('sheet-body').appendChild(extra);
  $('importfile').addEventListener('change',function(ev){
- var f=ev.target.files&&ev.target.files[0];if(!f)return;
+ var f=ev['target'].files&&ev['target'].files[0];if(!f)return;
  var rd=new FileReader();
  rd.onload=function(){
  try{
  var j=JSON.parse(String(rd.result));var s=j&&j.state?j.state:j;
  if(!s||!Array.isArray(s.invoices)||!s.settings)throw new Error('bad');
  var n=normalize(s);
- openSheet('Replace everything?','<p>This swaps what is in the tracker now for the backup: '+n.invoices.length+' invoices, '+n.expenses.length+' expenses, '+n.trips.length+' trips, '+n.money.length+' money entries.</p>',function(){
+ openSheet('Replace everything?','<p>This swaps what is in the tracker now for the backup: '+n.invoices.length+' invoices, '+n.expenses.length+' expenses, '+n.trips.length+' trips, '+n['money'].length+' money entries.</p>',function(){
  n.rev=Math.max(S.rev,n.rev)+1;S=n;save();closeSheet();render();
  },null,'Replace');
  }catch(e){ferr('That file is not a tracker backup.')}
@@ -608,16 +605,16 @@ function openSettings(){
 
 /* ---------- events ---------- */
 document.addEventListener('click',function(e){
- var t=e.target.closest('[data-act]');if(!t)return;
- var act=t.dataset.act,id=https://www.google.com/url?q=http://t.dataset.id&source=gmail&ust=1796243082238000&sa=E;
+ var t=e['target'].closest('[data-act]');if(!t)return;
+ var act=t.dataset.act,id=t.dataset['id'];
  switch(act){
- case 'tab':ui.tab=id;render();window.scrollTo(0,0);break;
+ case 'tab':ui['tab']=id;render();window.scrollTo(0,0);break;
  case 'filter':ui.filter=id;render();break;
- case 'filter-notbank':ui.tab='inv';ui.filter='notbank';render();window.scrollTo(0,0);break;
+ case 'filter-notbank':ui['tab']='inv';ui.filter='notbank';render();window.scrollTo(0,0);break;
  case 'add-inv':openInvoice();break;
  case 'edit-inv':openInvoice(id);break;
  case 'markpaid':e.stopPropagation();openInvoice(id,true);break;
- case 'tickbank':e.stopPropagation();(function(){var i=S.invoices.find(function(x){return https://www.google.com/url?q=http://x.id&source=gmail&ust=1796243082238000&sa=E===id});if(i){i.inBank=true;save();render()}})();break;
+ case 'tickbank':e.stopPropagation();(function(){var i=S.invoices.find(function(x){return x['id']===id});if(i){i.inBank=true;save();render()}})();break;
  case 'add-exp':openExpense();break;
  case 'edit-exp':openExpense(id);break;
  case 'add-trip':openTrip();break;
@@ -633,12 +630,12 @@ document.addEventListener('click',function(e){
  case 'export-json':download('BSST-tracker-backup-'+todayStr()+'.json',backupText(),true);break;
  case 'export-text':showText('BSST-tracker-backup-'+todayStr()+'.json',backupText());break;
  case 'csv':download('BSST-'+({inv:'invoices',exp:'expenses',mi:'miles',mon:'money'})[id]+'-'+S.settings.year+'.csv',csvFor(id));break;
- case 'import':$('importfile').click();break;
+ case 'import':$('importfile')['click']();break;
  }
 });
-document.addEventListener('submit',function(e){if(https://www.google.com/url?q=http://e.target.id&source=gmail&ust=1796243082238000&sa=E==='f'){e.preventDefault();if(sheetSubmit)sheetSubmit()}});
+document.addEventListener('submit',function(e){if(e['target']['id']==='f'){e.preventDefault();if(sheetSubmit)sheetSubmit()}});
 document.addEventListener('change',function(e){
- if(https://www.google.com/url?q=http://e.target.id&source=gmail&ust=1796243082238000&sa=E==='bankcheck'){S.check.amount=e.target.value;save();var c=calc(S);var m=$('checkmsg');if(m)m.textContent=checkMsg(c)}
+ if(e['target']['id']==='bankcheck'){S.check.amount=e['target'].value;save();var c=calc(S);var m=$('checkmsg');if(m)m.textContent=checkMsg(c)}
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('sheet').hidden)closeSheet()});
 
