@@ -7,12 +7,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BSST 2027">
-<meta name="theme-color" content="#0d6b73">
+<meta name="theme-color" content="#a85560">
 <style>
 /* Layout: one phone-width column, sticky header, bottom tab bar, entry forms slide up as a sheet. */
 :root{
- --bg:#eef3f2; --card:#ffffff; --ink:#17302f; --muted:#587270; --line:#d3dfdd; --soft:#e3eeec;
- --accent:#0d6b73; --accent-ink:#ffffff; --accent2:#c42a63;
+ --bg:#fdf6f0; --card:#ffffff; --ink:#3a2426; --muted:#8a6468; --line:#ecd5d7; --soft:#f7e8e9;
+ --accent:#b5606a; --accent-ink:#ffffff; --accent2:#a85560;
  --good:#1b7646; --warn:#935800; --bad:#b3261e;
  --font-display:'DM Serif Display',Georgia,serif;
  --font-body:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
@@ -20,15 +20,15 @@
 }
 @media (prefers-color-scheme:dark){
  :root:not([data-theme="light"]){
- --bg:#0d1818; --card:#142424; --ink:#e4efed; --muted:#9bb5b1; --line:#264141; --soft:#1b3030;
- --accent:#4cc2c9; --accent-ink:#06282b; --accent2:#ff7da3;
+ --bg:#241517; --card:#2e1c1f; --ink:#f3e4e5; --muted:#c4a3a6; --line:#4a2f33; --soft:#3a2326;
+ --accent:#e08c94; --accent-ink:#2a1214; --accent2:#f0a0a8;
  --good:#5fd49a; --warn:#f0b24d; --bad:#ff8a80;
  color-scheme:dark;
  }
 }
 :root[data-theme="dark"]{
- --bg:#0d1818; --card:#142424; --ink:#e4efed; --muted:#9bb5b1; --line:#264141; --soft:#1b3030;
- --accent:#4cc2c9; --accent-ink:#06282b; --accent2:#ff7da3;
+ --bg:#241517; --card:#2e1c1f; --ink:#f3e4e5; --muted:#c4a3a6; --line:#4a2f33; --soft:#3a2326;
+ --accent:#e08c94; --accent-ink:#2a1214; --accent2:#f0a0a8;
  --good:#5fd49a; --warn:#f0b24d; --bad:#ff8a80;
  color-scheme:dark;
 }
@@ -213,13 +213,14 @@ function calc(S){
 (function(){
 'use strict';
 var KEY='bsst-tracker-2027';
-var CATS=['Fabric & notions','Supplies & materials','Hardware & findings','Tools & equipment','Business fees & startup costs','Shipping & postage','Marketing & booth','Other'];
+var CATS=['Fabric & notions','Supplies & materials','Hardware & findings','Tools & equipment','Business fees & startup costs','Shipping & postage','Marketing & booth','Helper pay','Other'];
+var HELPER='Helper pay';
 var MONEY_TYPES=[['draw','Owner draw (money I took out)'],['tax','Income tax payment'],['card','Credit card payment'],['get','GET payment to the state'],['deposit','Money I put into the account']];
 var MONEY_LABEL={draw:'Owner draw',tax:'Income tax payment',card:'Card payment',get:'GET payment',deposit:'Money in'};
 var VIA_INV=[['bank','Bank'],['cash','Cash'],['venmo','Venmo'],['other','Other']];
 var VIA_EXP=[['bank','Bank (debit, transfer, withdrawal)'],['card','Credit card'],['cash','Cash on hand'],['venmo','Venmo']];
 
-function fresh(){return {v:1,rev:0,settings:{year:2027,getRate:4.5,getIncluded:true,getPeriod:'semiannual',irsRate:0.70,lastExport:''},seq:{inv:1,exp:1,draw:1,invPre:'INV-',invW:3,expPre:'EXP-',expW:3},check:{amount:''},invoices:[],expenses:[],trips:[],money:[]}}
+function fresh(){return {v:1,rev:0,settings:{year:2027,getRate:4.5,getIncluded:true,getPeriod:'semiannual',irsRate:0.70,lastExport:'',helperLimit:2000},seq:{inv:1,exp:1,draw:1,invPre:'INV-',invW:3,expPre:'EXP-',expW:3},check:{amount:''},invoices:[],expenses:[],trips:[],money:[]}}
 function normalize(x){
  var f=fresh(); x=x&&typeof x==='object'?x:{};
  var o={v:1,rev:+x.rev||0,settings:Object.assign({},f.settings,x.settings||{}),seq:Object.assign({},f.seq,x.seq||{}),check:Object.assign({},f.check,x.check||{})};
@@ -378,9 +379,27 @@ function viewExp(){
  var cats={};S.expenses.forEach(function(e){cats[e['cat']]=r2((cats[e['cat']]||0)+e.amount)});
  var keys=Object.keys(cats).sort(function(a,b){return cats[b]-cats[a]});
  if(keys.length)h+='<div class="card">'+keys['map'](function(k){return '<div class="rowsum"><span>'+esc(k)+'</span><b>'+fmt(cats[k])+'</b></div>'}).join('')+'</div>';
+ var hp={},hk=[];
+ S.expenses.forEach(function(e){
+ if(e['cat']!==HELPER)return;
+ var nm=String(e.payee||'').trim()||'Unnamed',k=nm.toLowerCase();
+ if(!hp[k]){hp[k]={name:nm,amt:0};hk.push(k)}
+ hp[k].amt=r2(hp[k].amt+e.amount);
+ });
+ if(hk.length){
+ var lim=+S.settings.helperLimit||2000;
+ h+='<div class="card"><h2 class="sec" style="margin:0 0 6px">Helpers paid'+'</h2>'
+ +hk.sort(function(a,b){return hp[b].amt-hp[a].amt})['map'](function(k){
+ var p=hp[k],flag='',col='var(--muted)';
+ if(p.amt>=lim){flag='Time to send a 1099';col='var(--bad)'}
+ else if(p.amt>=lim*0.75){flag='Getting close to the 1099 limit';col='var(--warn)'}
+ return '<div class="rowsum"><span>'+esc(p['name'])+(flag?'<br><small style="color:'+col+'">'+flag+'</small>':'')+'</span><b>'+fmt(p.amt)+'</b></div>';
+ }).join('')
+ +'<p class="note">The 1099 limit is in Settings (about $2,000). Confirm it with your tax preparer.</p></div>';
+ }
  if(!list.length)return h+'<div class="empty">No expenses yet. Receipts stay on paper. Just log the amount here.</div>';
  h+='<div class="list">'+list['map'](function(e){
- return '<article class="item" data-act="edit-exp" data-id="'+e['id']+'"><div class="item-top"><div><div class="num">'+esc(e['num'])+' · '+esc(e['cat'])+'</div><div class="who">'+esc(e.what)+'</div>'+(e.note?'<div class="desc">'+esc(e.note)+'</div>':'')+'</div><div class="amt">'+fmt(e.amount)+'</div></div>'
+ return '<article class="item" data-act="edit-exp" data-id="'+e['id']+'"><div class="item-top"><div><div class="num">'+esc(e['num'])+' · '+esc(e['cat'])+(e.payee?' · '+esc(e.payee):'')+'</div><div class="who">'+esc(e.what)+'</div>'+(e.note?'<div class="desc">'+esc(e.note)+'</div>':'')+'</div><div class="amt">'+fmt(e.amount)+'</div></div>'
  +'<div class="item-bot"><span class="pill">'+esc(VIA_NAME[e.via]||'')+'</span><span class="date">'+esc(fmtDate(e['date']))+'</span></div></article>';
  }).join('')+'</div>';
  return h;
@@ -494,11 +513,12 @@ function openInvoice(id,presetPaid){
 
 function openExpense(id){
  var e=id?S.expenses.find(function(x){return x['id']===id}):null;
- var d=e||{date:todayStr(),what:'',cat:CATS[0],amount:'',via:'bank',note:''};
+ var d=e||{date:todayStr(),what:'',cat:CATS[0],amount:'',via:'bank',note:'',payee:''};
  var html=fld('Expense number','e_num',e?e['num']:nextExpNum(),'autocomplete="off"')
  +fld('What was it for','e_what',d.what,'autocomplete="off"')
  +'<div class="row2">'+fld('Date','e_date',d['date'],'','date')+money('Amount','e_amount',d.amount||'')+'</div>'
  +sel('Category','e_cat',CATS['map'](function(c){return [c,c]}),d['cat'])
+ +'<div id="payeebox" class="'+(d['cat']===HELPER?'':'hidden')+'">'+fld('Paid to (helper name)','e_payee',d.payee||'','autocomplete="off" placeholder="Ami, Venus..."')+'<p class="hint">Get a W-9 from each helper before you pay them. Payments by credit card or Venmo may not count toward a 1099, so ask your tax preparer.</p></div>'
  +sel('Paid with','e_via',VIA_EXP,d.via)
  +'<p class="hint">Credit card purchases only come out of the bank when you log the card payment under Money.</p>'
  +fld('Note (optional)','e_note',d.note,'autocomplete="off"');
@@ -507,14 +527,16 @@ function openExpense(id){
  if(!en)return ferr('Add the expense number.');
  if(usedNum(S.expenses,en,e?e['id']:null))return ferr('Another expense already uses that number.');
  if(!w)return ferr('Say what it was for.');
+ if(val('e_cat')===HELPER&&!val('e_payee'))return ferr('Add who you paid.');
  if(isNaN(a)||a<=0)return ferr('Add the amount.');
  var o=e||{id:uid()};
  if(!e||o['num']!==en){var pn=parseNum(en);if(pn){S.seq.exp=Math.max(S.seq.exp,pn.n+1);S.seq.expPre=pn.pre;S.seq.expW=pn.w}}
  o['num']=en;
- o.what=w;o['date']=val('e_date')||todayStr();o.amount=r2(a);o['cat']=val('e_cat');o.via=val('e_via');o.note=val('e_note');
+ o.what=w;o['date']=val('e_date')||todayStr();o.amount=r2(a);o['cat']=val('e_cat');o.via=val('e_via');o.note=val('e_note');o.payee=val('e_cat')===HELPER?val('e_payee'):'';
  if(!e)S.expenses.push(o);
  save();closeSheet();render();
  },e?function(){S.expenses=S.expenses.filter(function(x){return x['id']!==e['id']});save();closeSheet();render()}:null);
+ $('e_cat').addEventListener('change',function(){$('payeebox').classList.toggle('hidden',val('e_cat')!==HELPER)});
 }
 
 function openTrip(id){
@@ -581,8 +603,8 @@ function csvFor(kind){
  var c=calc(S);
  if(kind==='inv')return toCSV(['Number','Date','Client','Job','Amount received','GET portion','Miles','Status','Date paid','Paid how','In bank'],
  S.invoices.slice().sort(function(a,b){return byNum(a,b)})['map'](function(i){return [i['num'],i['date'],i.client,i.desc,c.cashOf(i.amount).toFixed(2),c.getOf(i.amount).toFixed(2),i.miles||0,i.status,i.paidDate||'',i.via||'',i.status==='paid'?(i.inBank?'yes':'no'):'']}),[4,5,6]);
- if(kind==='exp')return toCSV(['Number','Date','What','Category','Amount','Paid with','Note'],
- S.expenses.slice().sort(function(a,b){return byNum(a,b)})['map'](function(e){return [e['num'],e['date'],e.what,e['cat'],e.amount.toFixed(2),e.via,e.note]}),[4]);
+ if(kind==='exp')return toCSV(['Number','Date','What','Category','Amount','Paid with','Paid to','Note'],
+ S.expenses.slice().sort(function(a,b){return byNum(a,b)})['map'](function(e){return [e['num'],e['date'],e.what,e['cat'],e.amount.toFixed(2),e.via,e.payee||'',e.note]}),[4]);
  if(kind==='mi'){
  var rows=[];S.invoices.forEach(function(i){if(+i.miles>0)rows.push([i['date'],i.client,i.miles,i['num']])});S.trips.forEach(function(t){rows.push([t['date'],t.note,t.miles,'trip'])});
  rows.sort(function(a,b){return a[0].localeCompare(b[0])});
@@ -623,13 +645,15 @@ function openSettings(){
  +cb('Invoice amounts already include GET',"s_inc",st.getIncluded)
  +sel('GET filing','s_per',[['semiannual','Semiannual'],['quarterly','Quarterly'],['annual','Annual']],st.getPeriod)
  +fld('Mileage rate ($ per mile)','s_irs',st.irsRate,'inputmode="decimal" step="0.001" min="0"','number')
- +'<p class="hint">The mileage rate starts at the 2026 IRS rate. Change it when the 2027 rate is published.</p>';
+ +'<p class="hint">The mileage rate starts at the 2026 IRS rate. Change it when the 2027 rate is published.</p>'
+ +fld('1099 limit for helpers ($)','s_hlim',st.helperLimit||2000,'inputmode="decimal" step="1" min="0"','number');
  openSheet('Settings',html,function(){
- var rate=num(val('s_rate')),irs=num(val('s_irs')),yr=parseInt(val('s_year'),10);
+ var rate=num(val('s_rate')),irs=num(val('s_irs')),yr=parseInt(val('s_year'),10),hl=num(val('s_hlim'));
  if(isNaN(rate)||rate<0||rate>20)return ferr('Enter the GET rate as a percent, like 4.5.');
  if(isNaN(irs)||irs<0||irs>5)return ferr('Enter the mileage rate in dollars, like 0.70.');
  if(isNaN(yr)||yr<2000||yr>2100)return ferr('Enter a four digit year.');
- st.getRate=rate;st.irsRate=irs;st.year=yr;st.getIncluded=$('s_inc').checked;st.getPeriod=val('s_per');
+ if(isNaN(hl)||hl<0)return ferr('Enter the 1099 limit in dollars, like 2000.');
+ st.getRate=rate;st.irsRate=irs;st.helperLimit=hl;st.year=yr;st.getIncluded=$('s_inc').checked;st.getPeriod=val('s_per');
  save();closeSheet();render();
  });
  var extra=document.createElement('div');
