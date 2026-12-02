@@ -183,7 +183,7 @@ function calc(S){
  var invInBank=sumBy(inBank,function(i){return cashOf(i.amount)});
  var notBankAmt=sumBy(notBank,function(i){return cashOf(i.amount)});
  function money(t){return sumBy(S['money'].filter(function(m){return m.type===t}),function(m){return m.amount})}
- var draws=money('draw'), cardPaid=money('card'), getPaid=money('get'), deposits=money('deposit');
+ var draws=money('draw'), taxPaid=money('tax'), cardPaid=money('card'), getPaid=money('get'), deposits=money('deposit');
  function expVia(v){return sumBy(S.expenses.filter(function(e){return e.via===v}),function(e){return e.amount})}
  var expTotal=sumBy(S.expenses,function(e){return e.amount});
  var expBank=expVia('bank'), expCard=expVia('card'), expCash=expVia('cash'), expVenmo=expVia('venmo');
@@ -193,7 +193,7 @@ function calc(S){
  var rate=+st.irsRate||0;
  var mileDed=r2(miles*rate);
  var bankIn=r2(deposits+invInBank);
- var bankOut=r2(expBank+draws+cardPaid+getPaid);
+ var bankOut=r2(expBank+draws+taxPaid+cardPaid+getPaid);
  var shouldBe=r2(bankIn-bankOut);
  var onHand=r2(notBankAmt-expCash-expVenmo);
  var n=({semiannual:2,quarterly:4,annual:1})[st.getPeriod]||2, len=12/n, periods=[];
@@ -203,7 +203,7 @@ function calc(S){
  periods.push({label:MON[a-1]+(len>1?'–'+MON[b-1]:'')+' '+st.year,collected:c});
  }
  return {received:received,getCollected:getCollected,getPaid:getPaid,getOwe:r2(getCollected-getPaid),pendingAmt:pendingAmt,pendingCount:pend.length,
- invInBank:invInBank,notBankAmt:notBankAmt,notBankCount:notBank.length,draws:draws,cardPaid:cardPaid,deposits:deposits,
+ invInBank:invInBank,notBankAmt:notBankAmt,notBankCount:notBank.length,draws:draws,taxPaid:taxPaid,cardPaid:cardPaid,deposits:deposits,
  expTotal:expTotal,expBank:expBank,expCard:expCard,expCash:expCash,expVenmo:expVenmo,cardOwed:r2(expCard-cardPaid),
  miles:miles,mileDed:mileDed,writeOffs:r2(expTotal+mileDed),bankIn:bankIn,bankOut:bankOut,shouldBe:shouldBe,onHand:onHand,periods:periods,
  getOf:getOf,cashOf:cashOf};
@@ -214,12 +214,12 @@ function calc(S){
 'use strict';
 var KEY='bsst-tracker-2027';
 var CATS=['Fabric & notions','Supplies & materials','Hardware & findings','Tools & equipment','Business fees & startup costs','Shipping & postage','Marketing & booth','Other'];
-var MONEY_TYPES=[['draw','Owner draw (money I took out)'],['card','Credit card payment'],['get','GET payment to the state'],['deposit','Money I put into the account']];
-var MONEY_LABEL={draw:'Owner draw',card:'Card payment',get:'GET payment',deposit:'Money in'};
+var MONEY_TYPES=[['draw','Owner draw (money I took out)'],['tax','Income tax payment'],['card','Credit card payment'],['get','GET payment to the state'],['deposit','Money I put into the account']];
+var MONEY_LABEL={draw:'Owner draw',tax:'Income tax payment',card:'Card payment',get:'GET payment',deposit:'Money in'};
 var VIA_INV=[['bank','Bank'],['cash','Cash'],['venmo','Venmo'],['other','Other']];
 var VIA_EXP=[['bank','Bank (debit, transfer, withdrawal)'],['card','Credit card'],['cash','Cash on hand'],['venmo','Venmo']];
 
-function fresh(){return {v:1,rev:0,settings:{year:2027,getRate:4.5,getIncluded:true,getPeriod:'semiannual',irsRate:0.70,lastExport:''},seq:{inv:1,exp:1,draw:1,invPre:'INV-',invW:3},check:{amount:''},invoices:[],expenses:[],trips:[],money:[]}}
+function fresh(){return {v:1,rev:0,settings:{year:2027,getRate:4.5,getIncluded:true,getPeriod:'semiannual',irsRate:0.70,lastExport:''},seq:{inv:1,exp:1,draw:1,invPre:'INV-',invW:3,expPre:'EXP-',expW:3},check:{amount:''},invoices:[],expenses:[],trips:[],money:[]}}
 function normalize(x){
  var f=fresh(); x=x&&typeof x==='object'?x:{};
  var o={v:1,rev:+x.rev||0,settings:Object.assign({},f.settings,x.settings||{}),seq:Object.assign({},f.seq,x.seq||{}),check:Object.assign({},f.check,x.check||{})};
@@ -256,6 +256,7 @@ function byNum(a,b){return String(a['num']||'').localeCompare(String(b['num']||'
 function byDateDesc(a,b){return (b['date']||'').localeCompare(a['date']||'')||byNum(b,a)}
 function parseNum(s){var m=/^(\D*)(\d+)$/.exec(String(s||'').trim());return m?{pre:m[1],n:+m[2],w:m[2].length}:null}
 function nextInvNum(){return S.seq.invPre+pad(S.seq.inv,S.seq.invW)}
+function nextExpNum(){return S.seq.expPre+pad(S.seq.exp,S.seq.expW)}
 function nextDrawNum(){return 'DRAW-'+pad(S.seq['draw']||1,3)}
 function usedNum(list,num,selfId){var t=String(num).trim().toLowerCase();return list.some(function(x){return x['id']!==selfId&&String(x['num']||'').trim().toLowerCase()===t})}
 
@@ -315,6 +316,7 @@ function viewHome(){
  +'<tr><td>Expenses paid from the bank</td><td>− '+fmt(c.expBank)+'</td></tr>'
  +'<tr><td>GET paid</td><td>− '+fmt(c.getPaid)+'</td></tr>'
  +'<tr><td>Owner draws</td><td>− '+fmt(c['draws'])+'</td></tr>'
+ +'<tr><td>Income tax payments</td><td>− '+fmt(c.taxPaid)+'</td></tr>'
  +'<tr><td>Credit card payments</td><td>− '+fmt(c.cardPaid)+'</td></tr>'
  +'<tr class="tot"><td>Should be in the bank</td><td>'+fmt(c.shouldBe)+'</td></tr></table></details></section>';
  if(c.notBankCount>0)
@@ -414,7 +416,7 @@ function viewDr(){
 function viewMon(){
  var c=calc(S), list=S['money'].slice().sort(byDateDesc);
  var h='<div class="bar"><h2 class="sec" style="margin:0">Money in and out</h2><button class="btn sm" data-act="add-money">Log money</button></div>'
- +'<div class="card"><div class="rowsum"><span>Owner draws</span><b>'+fmt(c['draws'])+'</b></div><div class="rowsum"><span>Credit card payments</span><b>'+fmt(c.cardPaid)+'</b></div><div class="rowsum"><span>GET paid to the state</span><b>'+fmt(c.getPaid)+'</b></div><div class="rowsum"><span>Money you put in</span><b>'+fmt(c.deposits)+'</b></div><div class="rowsum"><span>Still to pay on the card</span><b>'+fmt(c.cardOwed)+'</b></div><div class="rowsum"><span>Cash and Venmo on hand</span><b>'+fmt(c.onHand)+'</b></div></div>'
+ +'<div class="card"><div class="rowsum"><span>Owner draws</span><b>'+fmt(c['draws'])+'</b></div><div class="rowsum"><span>Income tax payments</span><b>'+fmt(c.taxPaid)+'</b></div><div class="rowsum"><span>Credit card payments</span><b>'+fmt(c.cardPaid)+'</b></div><div class="rowsum"><span>GET paid to the state</span><b>'+fmt(c.getPaid)+'</b></div><div class="rowsum"><span>Money you put in</span><b>'+fmt(c.deposits)+'</b></div><div class="rowsum"><span>Still to pay on the card</span><b>'+fmt(c.cardOwed)+'</b></div><div class="rowsum"><span>Cash and Venmo on hand</span><b>'+fmt(c.onHand)+'</b></div></div>'
  +'<p class="note" style="margin:0">Owner draws are not business expenses. They only change how much should be in the bank.</p>';
  if(!list.length)return h+'<div class="empty">Nothing logged yet.</div>';
  h+='<div class="list">'+list['map'](function(m){
@@ -493,17 +495,22 @@ function openInvoice(id,presetPaid){
 function openExpense(id){
  var e=id?S.expenses.find(function(x){return x['id']===id}):null;
  var d=e||{date:todayStr(),what:'',cat:CATS[0],amount:'',via:'bank',note:''};
- var html=fld('What was it for','e_what',d.what,'autocomplete="off"')
+ var html=fld('Expense number','e_num',e?e['num']:nextExpNum(),'autocomplete="off"')
+ +fld('What was it for','e_what',d.what,'autocomplete="off"')
  +'<div class="row2">'+fld('Date','e_date',d['date'],'','date')+money('Amount','e_amount',d.amount||'')+'</div>'
  +sel('Category','e_cat',CATS['map'](function(c){return [c,c]}),d['cat'])
  +sel('Paid with','e_via',VIA_EXP,d.via)
  +'<p class="hint">Credit card purchases only come out of the bank when you log the card payment under Money.</p>'
  +fld('Note (optional)','e_note',d.note,'autocomplete="off"');
- openSheet(e?e['num']:'Log expense · EXP-'+pad(S.seq.exp,3),html,function(){
- var w=val('e_what'),a=num(val('e_amount'));
+ openSheet(e?'Edit expense':'Log expense',html,function(){
+ var w=val('e_what'),a=num(val('e_amount')),en=val('e_num');
+ if(!en)return ferr('Add the expense number.');
+ if(usedNum(S.expenses,en,e?e['id']:null))return ferr('Another expense already uses that number.');
  if(!w)return ferr('Say what it was for.');
  if(isNaN(a)||a<=0)return ferr('Add the amount.');
- var o=e||{id:uid(),num:'EXP-'+pad(S.seq.exp++,3)};
+ var o=e||{id:uid()};
+ if(!e||o['num']!==en){var pn=parseNum(en);if(pn){S.seq.exp=Math.max(S.seq.exp,pn.n+1);S.seq.expPre=pn.pre;S.seq.expW=pn.w}}
+ o['num']=en;
  o.what=w;o['date']=val('e_date')||todayStr();o.amount=r2(a);o['cat']=val('e_cat');o.via=val('e_via');o.note=val('e_note');
  if(!e)S.expenses.push(o);
  save();closeSheet();render();
